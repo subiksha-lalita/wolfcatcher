@@ -29,7 +29,8 @@ WolfCatcher asks: *can we train the best deduction player — including against 
 
 | Doc | What it is |
 |---|---|
-| [`docs/ARTICLE.md`](docs/ARTICLE.md) | Full write-up: vision, method, results, use cases, next build |
+| [`docs/ARTICLE.md`](docs/ARTICLE.md) | Full technical write-up |
+| [`docs/MEDIUM.md`](docs/MEDIUM.md) | Medium-ready narrative (also copied under `~/Documents/WolfCatcher/`) |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiment log |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Compact tables |
 
