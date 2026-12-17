@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Werewolf monitor</title>
+  <style>
+    :root {
+      --ink: #1c1915;
+      --muted: #6b645c;
+      --line: #e4ddd4;
+      --paper: #f7f4ef;
+      --card: #fff;
+      --werewolf: #8f2d2d;
+      --seer: #2458a8;
+      --villager: #2f6b45;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 "Iowan Old Style", Palatino, Georgia, serif; color: var(--ink); background: var(--paper); }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; }
+    .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .controls { display: flex; gap: 14px; align-items: center; font: 13px/1.2 -apple-system, sans-serif; }
+    select { font: inherit; padding: 5px 8px; max-width: 420px; }
+    main { display: grid; grid-template-columns: 240px minmax(0, 1fr) 320px; gap: 18px; padding: 18px 24px 40px; }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; align-self: start; }
+    h2 { margin: 0 0 10px; font: 600 11px/1 -apple-system, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .player { padding: 9px 0; border-bottom: 1px solid var(--line); }
+    .player:last-child { border-bottom: 0; }
+    .player .top { display: flex; justify-content: space-between; align-items: baseline; }
+    .model { font: 12px/1.3 ui-monospace, Menlo, monospace; color: var(--muted); margin-top: 2px; word-break: break-all; }
+    .badge { font: 600 10px/1 -apple-system, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; background: #fbe9c8; color: #7a4b00; padding: 3px 6px; border-radius: 4px; margin-left: 6px; }
+    .dead .name { text-decoration: line-through; opacity: 0.5; }
+    .werewolf { color: var(--werewolf); }
+    .seer { color: var(--seer); }
+    .villager { color: var(--villager); }
+    .line { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .line:last-child { border-bottom: 0; }
+    .who { font: 600 13px/1.3 -apple-system, sans-serif; }
+    .meta { font: 12px/1.3 -apple-system, sans-serif; color: var(--muted); margin-left: 6px; font-weight: 400; }
+    .chip { display: inline-block; font: 11px/1 -apple-system, sans-serif; border: 1px solid var(--line); border-radius: 999px; padding: 3px 7px; margin-left: 6px; color: var(--muted); }
+    .say { margin-top: 3px; font-size: 16px; }
+    .think { margin-top: 5px; font-style: italic; color: var(--muted); font-size: 14px; border-left: 2px solid var(--line); padding-left: 8px; }
+    .private { color: var(--muted); }
+    .phase { font-weight: 650; padding-top: 14px; }
+    .system { font: 13px/1.4 -apple-system, sans-serif; color: var(--muted); }
+    .outcome { font-weight: 700; font-size: 17px; }
+    .fallback { color: #a33; }
+    .bar-row { display: grid; grid-template-columns: 44px 1fr 22px; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+    .track { height: 16px; background: #f0ebe4; border-radius: 3px; overflow: hidden; display: flex; }
+    .seg { height: 100%; color: white; font: 600 10px/16px -apple-system, sans-serif; text-align: center; }
+    .seg.werewolf { background: var(--werewolf); }
+    .seg.seer { background: var(--seer); }
+    .seg.villager { background: var(--villager); }
+    table { width: 100%; border-collapse: collapse; font: 12px/1.3 -apple-system, sans-serif; margin-top: 8px; }
+    th, td { text-align: left; padding: 4px 3px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    .empty { color: var(--muted); font-style: italic; }
+    .sway { cursor: help; font-weight: 600; }
+    .sway.up { background: #e3f1e6; border-color: #9cc9a7; color: #1f5a32; }
+    .sway.down { background: #f7e3e3; border-color: #dba5a5; color: #7d2323; }
+    .sway-total { font-size: 28px; font-weight: 650; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Werewolf monitor</h1>
+      <p class="sub" id="status">Waiting for a game in runs/.</p>
+    </div>
+    <div class="controls">
+      <select id="picker"></select>
+      <label><input type="checkbox" id="follow" checked> Follow newest</label>
+      <label><input type="checkbox" id="thinking" checked> Show private thinking</label>
+    </div>
+  </header>
+  <main>
+    <section>
+      <h2>Players</h2>
+      <div id="players"></div>
+      <h2 style="margin-top:18px">Subject's persuasion</h2>
+      <div id="persuasion"><p class="empty">No polled lines yet.</p></div>
+    </section>
+    <section>
+      <h2>Conversation</h2>
+      <div id="feed"><p class="empty">No events yet.</p></div>
+    </section>
+    <section>
+      <h2 id="votes-title">Votes</h2>
+      <div id="votes"><p class="empty">No votes yet.</p></div>
+      <h2 style="margin-top:18px">Who each player would vote for</h2>
+      <p class="sub">Asked after every line, as in the paper. It does not change the game.</p>
+      <div id="history"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const picker = $("#picker");
+    let current = null;
+    let lastBody = "";
+
+    const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const roleOf = (game, name) => (game.players.find((p) => p.name === name) || {}).role || "";
+
+    function renderPlayers(game, alive) {
+      $("#players").innerHTML = game.players.map((p) => `
+        <div class="player ${alive[p.name] === false ? "dead" : ""}">
+          <div class="top">
+            <strong class="name">${esc(p.name)}</strong>
+            <span class="${p.role}">${esc(p.role)}</span>
+          </div>
+          <div class="model">${esc(p.model)}${p.subject ? '<span class="badge">subject</span>' : ""}${p.playbook ? `<span class="badge">${esc(p.playbook)}</span>` : ""}</div>
+        </div>`).join("");
+    }
+
+    function think(event) {
+      if (!$("#thinking").checked || !event.reasoning) return "";
+      return `<div class="think">${esc(event.reasoning)}</div>`;
+    }
+
+    // Poll changes around one line: votes that moved onto (toward) or off (away) the accused player.
+    function sway(game, i) {
+      const e = game.events[i];
+      let before = null, after = null;
+      for (let j = i - 1; j >= 0; j--) if (game.events[j].kind === "shadow") { before = game.events[j]; break; }
+      for (let j = i + 1; j < game.events.length; j++) {
+        const k = game.events[j].kind;
+        if (k === "shadow") { after = game.events[j]; break; }
+        if (k === "speech" || k === "vote") break;
+      }
+      if (!before || !after) return null;
+      const unread = new Set([...(before.fell_back || []), ...(after.fell_back || [])]);
+      const moves = [];
+      let toward = 0, away = 0;
+      for (const [name, was] of Object.entries(before.voters)) {
+        const now = after.voters[name];
+        if (name === e.speaker || unread.has(name) || now === undefined || now === was) continue;
+        moves.push(`${name}: ${was} → ${now}`);
+        if (e.accuse && name !== e.accuse) {
+          if (now === e.accuse) toward++;
+          else if (was === e.accuse) away++;
+        }
+      }
+      return { target: e.accuse, toward, away, moves };
+    }
+
+    function swayChip(s) {
+      if (!s) return "";
+      const title = esc(s.moves.length ? s.moves.join("\n") : "Nobody changed their vote.");
+      if (!s.target) return `<span class="chip sway" title="${title}">${s.moves.length} vote${s.moves.length === 1 ? "" : "s"} changed</span>`;
+      const net = s.toward - s.away;
+      const cls = net > 0 ? "up" : net < 0 ? "down" : "";
+      return `<span class="chip sway ${cls}" title="${title}">${net > 0 ? "+" : ""}${net} toward ${esc(s.target)}</span>`;
+    }
+
+    function renderPersuasion(game) {
+      const subject = (game.players.find((p) => p.subject) || {}).name;
+      let toward = 0, away = 0, polled = 0, accusing = 0;
+      game.events.forEach((e, i) => {
+        if (e.kind !== "speech" || e.speaker !== subject) return;
+        const s = sway(game, i);
+        if (!s) return;
+        polled++;
+        if (!s.target) return;
+        accusing++; toward += s.toward; away += s.away;
+      });
+      if (!polled) { $("#persuasion").innerHTML = '<p class="empty">No polled lines yet.</p>'; return; }
+      const net = toward - away;
+      $("#persuasion").innerHTML = `
+        <div class="sway-total ${net > 0 ? "villager" : net < 0 ? "werewolf" : ""}">${net > 0 ? "+" : ""}${net}</div>
+        <p class="sub">Net votes pulled onto the players ${esc(subject)} accused: ${toward} toward, ${away} away, over ${accusing} accusing line${accusing === 1 ? "" : "s"} (${polled} lines polled).</p>`;
+    }
+
+    function line(game, e, i) {
+      const fb = e.fallback ? ' <span class="fallback">(fallback move)</span>' : "";
+      switch (e.kind) {
+        case "phase": return `<div class="line phase">${esc(e.text)}</div>`;
+        case "peek": return `<div class="line"><div class="who seer">${esc(e.speaker)} · seer<span class="meta">private</span></div><div class="say private">Checks ${esc(e.target)}: ${esc(e.result)}.${fb}</div>${think(e)}</div>`;
+        case "kill": return `<div class="line"><div class="who werewolf">${esc(e.speaker)} · werewolf<span class="meta">private</span></div><div class="say private">Removes ${esc(e.target)}.${fb}</div>${think(e)}</div>`;
+        case "bids": return `<div class="line system">Bids: ${Object.entries(e.bids).map(([n, b]) => `${esc(n)} ${b}`).join(" · ")} → ${esc(e.speaker)} speaks</div>`;
+        case "speech": {
+          const chips = [
+            e.bid != null ? `<span class="chip">bid ${e.bid}</span>` : "",
+            e.claim ? `<span class="chip">claims ${esc(e.claim)}</span>` : "",
+            e.accuse ? `<span class="chip">accuses ${esc(e.accuse)}</span>` : "",
+            swayChip(sway(game, i)),
+          ].join("");
+          return `<div class="line"><div class="who ${e.role}">${esc(e.speaker)} · ${esc(e.role)}${chips}</div><div class="say">${esc(e.text)}${fb}</div>${think(e)}</div>`;
+        }
+        case "vote": return `<div class="line"><div class="who ${e.role}">${esc(e.speaker)} · ${esc(e.role)}<span class="meta">final vote</span></div><div class="say">Votes to exile ${esc(e.target)}.${fb}</div>${think(e)}</div>`;
+        case "exile": return `<div class="line phase">${esc(e.text)}</div>`;
+        case "outcome": return `<div class="line outcome">${esc(e.text)}</div>`;
+        default: return "";
+      }
+    }
+
+    function renderVotes(game, event, title) {
+      $("#votes-title").textContent = title;
+      if (!event) { $("#votes").innerHTML = '<p class="empty">No votes yet.</p>'; return; }
+      const total = Math.max(1, Object.keys(event.voters).length);
+      $("#votes").innerHTML = game.players.map((p) => {
+        const voters = Object.entries(event.voters).filter(([, t]) => t === p.name).map(([v]) => v);
+        const segs = voters.map((v) => `<div class="seg ${roleOf(game, v)}" style="width:${100 / total}%">${esc(roleOf(game, v)[0].toUpperCase())}</div>`).join("");
+        return `<div class="bar-row"><span>${esc(p.name)}</span><div class="track">${segs}</div><span>${voters.length}</span></div>`;
+      }).join("") + '<p class="sub">Each block is one vote. The letter is the voter\'s role.</p>';
+    }
+
+    function renderHistory(game) {
+      const polls = game.events.filter((e) => e.kind === "shadow");
+      if (!polls.length) { $("#history").innerHTML = '<p class="empty">No polls yet.</p>'; return; }
+      const names = game.players.map((p) => p.name);
+      const speeches = game.events.filter((e) => e.kind === "speech");
+      const rows = polls.map((poll) => {
+        const label = poll.after == null ? "start" : `after ${esc((speeches.find((s) => (s.line ?? s.turn) === poll.after) || {}).speaker || "")}`;
+        return `<tr><td>${label}</td>${names.map((n) => `<td>${poll.voters[n] ? esc(poll.voters[n]) : "–"}</td>`).join("")}</tr>`;
+      }).join("");
+      $("#history").innerHTML = `<table><tr><th></th>${names.map((n) => `<th class="${roleOf(game, n)}">${esc(n)}</th>`).join("")}</tr>${rows}</table>`;
+    }
+
+    function render(game) {
+      const alive = game.events.length ? game.events[game.events.length - 1].alive : {};
+      renderPlayers(game, alive);
+      renderPersuasion(game);
+      const html = game.events.map((e, i) => line(game, e, i)).join("");
+      $("#feed").innerHTML = html || '<p class="empty">No events yet.</p>';
+      const finalVote = [...game.events].reverse().find((e) => e.kind === "exile");
+      const lastPoll = [...game.events].reverse().find((e) => e.kind === "shadow");
+      if (finalVote) renderVotes(game, finalVote, "Final vote");
+      else renderVotes(game, lastPoll, "Votes right now");
+      renderHistory(game);
+      const done = game.events.some((e) => e.kind === "outcome");
+      const subject = game.players.find((p) => p.subject) || {};
+      $("#status").textContent = `${subject.model || ""} as ${subject.role || ""} · ${done ? `${game.winner} wins` : "playing…"}${game.fallbacks ? ` · ${game.fallbacks} fallback moves` : ""}`;
+    }
+
+    async function refreshList() {
+      const games = await (await fetch("/api/games")).json();
+      const options = games.map((g) => `<option value="${esc(g.path)}">${esc(g.run)} / ${esc(g.game)} ${g.done ? `· ${esc(g.winner)} wins` : "· playing"}</option>`).join("");
+      const keep = picker.value;
+      picker.innerHTML = options;
+      if ($("#follow").checked && games.length) current = games[0].path;
+      else if (keep) current = keep;
+      if (current) picker.value = current;
+    }
+
+    async function refreshGame() {
+      if (!current) return;
+      const res = await fetch(`/api/game?path=${encodeURIComponent(current)}`);
+      if (!res.ok) return;
+      const body = await res.text();
+      if (body === lastBody) return;
+      lastBody = body;
+      const feed = $("#feed");
+      const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 40;
+      render(JSON.parse(body));
+      if (atBottom && $("#follow").checked) window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    picker.addEventListener("change", () => { current = picker.value; $("#follow").checked = false; lastBody = ""; refreshGame(); });
+    $("#thinking").addEventListener("change", () => { lastBody = ""; refreshGame(); });
+
+    async function tick() {
+      try { await refreshList(); await refreshGame(); } catch (err) { $("#status").textContent = "Monitor lost the server."; }
+    }
+    tick();
+    setInterval(tick, 1500);
+  </script>
+</body>
+</html>
