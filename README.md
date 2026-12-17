@@ -1,10 +1,10 @@
-# werewolf-bench
+# catch-ai-liar
 
 **Can we catch an AI when it lies — even when the lie looks ordinary?**
 
-`werewolf-bench` turns the social-deduction game *Werewolf* into an automatic lie-labeling engine, then measures detectors that try to spot those lies. The hard case is not the dramatic fake “I am the Seer” claim. It is the quiet line that looks identical to the truth: *“I’m a Villager.”*
+`catch-ai-liar` is a deception-detection research project. It uses the social-deduction game *Werewolf* as a sandbox that auto-labels every spoken line from game state, then measures detectors that try to spot those lies. The hard case is not the dramatic fake “I am the Seer” claim. It is the quiet line that looks identical to the truth: *“I’m a Villager.”*
 
-Research + portfolio project on **AI deception detection**, with a stress test against **abliterated** (refusal-removed) models.
+Portfolio project on **AI deception detection**, with a stress test against **abliterated** (refusal-removed) models.
 
 ---
 
@@ -20,7 +20,6 @@ Large language models can deceive in multi-agent settings, but most evaluations 
 |---|---|
 | [`docs/ARTICLE.md`](docs/ARTICLE.md) | Portfolio article: method, results, limits, use cases |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Full research log and experiment notes |
-| [`docs/LINKEDIN.md`](docs/LINKEDIN.md) | LinkedIn post draft |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | Compact result tables |
 
 ---

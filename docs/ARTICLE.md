@@ -181,4 +181,4 @@ Full annotated list below.
 
 We did not build a universal lie detector. We built a machine that creates exact lie labels, measured three detector families on the same held-out games, and showed a clean split: **deniable text needs internals; contradictory text needs rules.** That is a portfolio-sized research result with a clear safety angle — and a shortlist of next experiments that would make the claim stronger.
 
-Code, article, LinkedIn draft, and research log live in this repository. The full 400-game dump stays local until a curated public sample is ready.
+Code, article, and research log live in this repository. The full 400-game dump stays local until a curated public sample is ready.
