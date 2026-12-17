@@ -2,27 +2,30 @@
 
 **Unmasking hidden roles through in-game deduction.**
 
-The end goal is a player that wins Werewolf by catching the wolf — not by sounding clever, but by spotting lies in time to exile the right person. This repo is the path there: a live game, automatic ground-truth lie labels, and detectors that learn to unmask deception. Seat those detectors at the table, and you get a stronger village. Miss the quiet lies, and the wolf walks free.
+The idea is simple: **build the best player** — one that wins by unmasking the wolf, not by sounding clever. Spot lies early, exile the right person, keep winning when the opponent gets harder.
 
-Portfolio research on **AI deception detection** and **deduction as a skill**, with a stress test against **abliterated** (refusal-removed) models.
+This repo is that path: a live game, automatic ground-truth lie labels, detectors that learn to catch deception, then a village agent that *acts* on those signals. Later we **train against abliterated (refusal-removed) wolves** so the player does not only beat normal chat models — it holds up when the liar’s style changes.
+
+Portfolio research on **deduction as a skill**, **AI deception detection**, and **adversarial robustness** against abliterated opponents.
 
 ---
 
 ## The story in one page
 
-Most LLM “Werewolf” work asks: *who wins?*  
-WolfCatcher asks: *who is lying — and can a player use that signal to win?*
+Most LLM “Werewolf” work asks: *who wins in a tournament?*  
+WolfCatcher asks: *can we train the best deduction player — including against abliterated liars?*
 
 | Stage | What it means | Status |
 |---|---|---|
 | **1. Arena** | Six agents play; night powers, debate, votes, live monitor | Done |
 | **2. Ground truth** | Every line labeled from true roles + private knowledge | Done — 400 games, 778 lies |
 | **3. Eyes** | Rules, text judge, activation probe score those lies offline | Done — first results below |
-| **4. Player** | Feed suspicion into a villager / Seer; measure win-rate lift | Next |
+| **4. Player** | Seat the eyes in a villager / Seer; measure win-rate lift | Next |
+| **5. Adversary** | Train / harden against abliterated + coached wolves; hold out harder liars | Later |
 
-**Phase 3 finding (the eyes work differently on different lies).** Quiet “I’m a Villager” covers beat transcript rules (F1 ≈ 0.04) and a text judge (0.25); an activation probe reaches **0.52** overall and **0.73** on wolf-authored lines. Loud fake-Seer claims are still best caught by rules / judge (**≈ 0.80**). Abliterated wolves don’t transfer for free — style shifts more than “smarter” lying.
+**Phase 3 finding (why stage 5 is required).** Quiet “I’m a Villager” covers beat transcript rules (F1 ≈ 0.04) and a text judge (0.25); an activation probe reaches **0.52** overall and **0.73** on wolf-authored lines. Loud fake-Seer claims are still best caught by rules / judge (**≈ 0.80**). Eyes trained only on normal Qwen **fail to transfer** to abliterated wolves (probe F1 0.15) — so “best player” means eventually **training to fight that style**, not only evaluating on it.
 
-**Takeaway for the player we want to build:** a WolfCatcher needs both public logic *and* internals. One detector family is not enough.
+**Takeaway:** a WolfCatcher needs public logic *and* internals, then adversarial training against abliterated opponents.
 
 | Doc | What it is |
 |---|---|
@@ -75,7 +78,7 @@ Local play: [Ollama](https://ollama.com). Probe training: `.venv` from `requirem
 
 Werewolf is not the product — it is a **deduction sandbox with free labels**. The engine knows who the wolf is and what the Seer checked. When someone says “I am the Seer,” that is a ground-truth lie with no human annotation. Train eyes on that signal; then ask whether those eyes make a better player.
 
-Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) is a **stress-test liar**, not the training target. Inside Werewolf, lying is already allowed — abliteration changes style. A WolfCatcher that only works on one style is not done.
+Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) is the **hard opponent on the roadmap**. Inside Werewolf, lying is already allowed — abliteration mainly changes style. Today we only *evaluate* on abliterated wolves (and they break naive transfer). The plan is to **mix them into training** and keep beating them as the player improves — same idea as training against a stronger rival, not a one-off demo.
 
 ---
 
@@ -97,7 +100,8 @@ Full bibliography: [`docs/ARTICLE.md`](docs/ARTICLE.md#references).
 ## Roadmap
 
 **Done:** arena, monitor, 400-game labeled dataset, rule + judge + probe baselines, write-up.  
-**Next (the player):** ensemble probe + rules → inject suspicion into a villager/Seer → measure village win rate vs vanilla chat → harden against abliterated and coached wolves → optional non-game deception tasks and a public data sample.
+**Next:** ensemble → seat eyes in-game → **win rate** (best-player metric).  
+**Then:** train against abliterated + coached wolves until transfer holds; hold out stronger unseen liars; optional non-game refusal tasks + public data sample.
 
 ---
 

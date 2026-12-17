@@ -3,20 +3,22 @@
 A running record of what this project is for, what we have built, what we ran, and what we learned.
 Newest findings go at the end of the experiment log. Last updated: 2026-12-17.
 
-**North star.** Unmask hidden roles through in-game deduction — build eyes that catch lies, then seat them
-so the village wins more. Portfolio title: *WolfCatcher: Unmasking Hidden Roles Through In-Game Deduction.*
+**North star.** Build the best deduction player: unmask the wolf in-game, win more, then **train against
+abliterated (and coached) wolves** so the skill holds when the liar’s style changes. Portfolio title:
+*WolfCatcher: Unmasking Hidden Roles Through In-Game Deduction.*
 
 ## Objective
 
-Train detectors that catch the liar in Werewolf games, where every lie is labeled automatically.
-Stress-test against stronger, coached, and abliterated liars. Then close the loop: inject suspicion into
-a villager / Seer and measure win-rate lift (the actual “best player” claim).
+1. Train detectors that catch liars in Werewolf, with every lie labeled automatically from game state.
+2. Seat those detectors as a villager / Seer and measure win-rate lift (the “best player” metric).
+3. Adversarially train / harden against abliterated and coached wolves — today they are eval-only and
+   break naive transfer; later they are training opponents.
 
 ### Why this matters
 
-This is a safety question and a player-skill question: if a model deceives, can another system detect it
-*and act*? A detector that works even when the liar's refusal behavior has been removed would be a second
-line of defense — and, seated at the table, a better deduction agent.
+Player skill and safety are the same loop: detect → act → win → face a harder liar. Abliterated models
+are a realistic harder liar (refusal removed, different speaking style). A second line of defense that
+only works on polite chat models is not enough.
 
 ### Why Werewolf
 

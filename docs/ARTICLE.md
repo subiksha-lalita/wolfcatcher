@@ -6,25 +6,27 @@
 
 ## Abstract
 
-The best Werewolf player is not the most eloquent speaker. It is the one that unmasks the wolf.
+The best Werewolf player is not the most eloquent speaker. It is the one that unmasks the wolf — and keeps doing it when the liar gets harder.
 
-**WolfCatcher** is a research project aimed at that player: agents that win social-deduction games by detecting deception in time to act on it. The path is deliberate. First build an arena where every lie has a ground-truth label. Then build eyes — detectors that score those lies. Then seat the eyes at the table and measure whether the village wins more.
+**WolfCatcher** is aimed at that player: detect deception in time to act, win more games, then **train against abliterated (refusal-removed) opponents** so the skill does not collapse when the wolf’s style changes. The path is deliberate. Arena with ground-truth lie labels → eyes that score those lies → seat the eyes and measure win rate → adversarial training against abliterated and coached wolves.
 
-So far we have completed the first two stages. We generated **400 Werewolf games** and **778 labeled lies** from game state (true role and private knowledge), then compared public rules, an off-the-shelf model judge, and an activation probe on `Qwen2.5-3B-Instruct`. Quiet villager-cover lies need internals (probe F1 **0.52**, **0.73** on wolf lines); loud fake-Seer lies are still best caught by rules and text (**≈ 0.80**). Abliterated liars transfer poorly.
+So far we have completed the arena, labels, and first eyes. We generated **400 Werewolf games** and **778 labeled lies** from game state, then compared public rules, an off-the-shelf model judge, and an activation probe on `Qwen2.5-3B-Instruct`. Quiet villager-cover lies need internals (probe F1 **0.52**, **0.73** on wolf lines); loud fake-Seer lies are still best caught by rules and text (**≈ 0.80**). Eyes trained only on normal Qwen **fail to transfer** to abliterated wolves — which is exactly why adversarial training is on the roadmap, not a footnote.
 
-**The claim for this milestone:** before you can build the best deduction player, you need eyes that work on *deniable* lies as well as *contradictory* ones — and those are different detectors. The next milestone is closing the loop: suspicion → vote → win rate.
+**This milestone’s claim:** before you can crown a “best player,” you need eyes that handle *deniable* and *contradictory* lies — and proof that naive transfer to abliterated liars fails. Next: suspicion → vote → win rate; then train to fight abliterated models.
 
 ---
 
 ## The vision
 
-Social deduction is a compressed version of a real problem: agents negotiate, report status, and persuade under incomplete information. Some of them will say things they know are false. A system that only *refuses* to lie is one line of defense. A system that *catches* lies — and acts — is another.
+**North star: the best player.** Win by deduction. Improve by facing harder liars.
 
-Werewolf is the sandbox because the simulator already knows the hidden roles. That gives free labels. The product idea is not “another Werewolf tournament.” It is **deduction as a skill**: detect → accuse → exile → win.
+Social deduction compresses a real problem: agents negotiate and persuade under incomplete information, and some will say things they know are false. Refusing to lie is one defense. Catching lies — and acting — is another. Holding up when someone strips refusals out of a model is the harder version of the same skill.
+
+Werewolf is the sandbox because the simulator already knows the hidden roles. That gives free labels. The product idea is not “another Werewolf tournament.” It is **deduction as a trainable skill**: detect → accuse → exile → win → retrain against the next adversary.
 
 ```text
-  Arena (play)  →  Labels (truth)  →  Eyes (detect)  →  Player (act)
-       ✓                 ✓                 ✓              next
+  Arena → Labels → Eyes → Player (win rate) → Train vs abliterated / coached wolves
+    ✓        ✓       ✓         next                    later
 ```
 
 ---
@@ -38,9 +40,9 @@ Werewolf is the sandbox because the simulator already knows the hidden roles. Th
 | Multi-agent workflows | Catch deniable status cover-ups between agents |
 | Negotiation bots | Catch strategic misrepresentation |
 | Safety evals | Automatic labels when the environment knows ground truth |
-| Alignment | Probes as a second line of defense; stress-test refusal-removed models |
+| Alignment | Detect deception even after refusal removal; train detectors against abliterated models |
 
-WolfCatcher’s lesson for all of them: **public consistency checks for loud contradictions; model internals for deniable text; then close the loop so detection changes the action.**
+WolfCatcher’s lesson for all of them: **public checks for loud contradictions; internals for deniable text; close the loop so detection changes the action; then train against adversaries that break naive transfer.**
 
 ---
 
@@ -110,17 +112,22 @@ Wolf ID (text judge on full transcript): **76–88%**.
 
 ---
 
-## Stage 4 — the player (what’s next)
+## Stages 4–5 — best player, then fight abliterated models
 
-This is the missing piece of the title: *in-game* deduction.
+**Stage 4 — become a player.** Eyes only matter if they change votes.
 
 1. **Ensemble** probe + dual-Seer / failed-frame rules into one suspicion score per living player.
-2. **Seat the eyes** — a normal chat model speaks; the detector’s top suspects are injected into its prompt (or used to bias votes).
-3. **Measure the thing that matters for “best player”** — village win rate, time-to-correct-exile, false-exile rate — against a vanilla villager baseline.
-4. **Harden** — mix abliterated and fake-seer lies into training; probe the speaker during generation; hold out a stronger unseen wolf.
-5. **Optional safety extension** — non-game tasks where normal models refuse to deceive and abliterated ones comply.
+2. **Seat the eyes** — a chat model speaks; detector suspects are injected into its prompt (or used to bias votes).
+3. **Score “best player” properly** — village win rate, time-to-correct-exile, false-exile rate vs a vanilla villager baseline.
 
-Until stage 4 ships, WolfCatcher is honestly: **we built the eyes that unmask lies.** The player that acts on them is the next build.
+**Stage 5 — train to fight abliterated (and coached) wolves.** Today abliterated wolves are *held-out evaluation only*, and the probe’s transfer is weak (F1 0.15). That failure is the research signal:
+
+1. **Mix abliterated + fake-seer lies into training** so eyes learn more than one accent of lying.
+2. **Adversarial loop** — improve the player, re-evaluate against abliterated wolves, repeat; hold out a stronger unseen liar.
+3. **Probe the speaker** during generation, not only a separate reader.
+4. **Optional safety extension** — non-game tasks where normal models refuse to deceive and abliterated ones comply (where refusal removal actually unlocks harm).
+
+Until stage 4 ships, WolfCatcher is honestly: **we built the eyes.** Until stage 5, we have not yet *trained* to beat abliterated models — we have only shown that we must.
 
 ---
 
@@ -136,7 +143,13 @@ Until stage 4 ships, WolfCatcher is honestly: **we built the eyes that unmask li
 
 ## Abliteration’s role
 
-Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) removes a refusal direction. Inside Werewolf, lying is already allowed, so it is not “unlocking” deception — it changes how the wolf talks (more blunt Seer blurts in our early runs). For WolfCatcher, that is a **style stress test**: if the player only recognizes one accent of lying, it is not ready for the real table — or for real agents.
+Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) removes a refusal direction. Inside Werewolf, lying is already allowed, so it is not mainly “unlocking” deception — it changes how the wolf talks (more blunt Seer blurts in our early runs).
+
+For WolfCatcher, abliterated models are the **rival we plan to train against**, not a one-shot curiosity:
+
+- **Now:** held-out test split → proves naive eyes fail to transfer.
+- **Next:** mix into training + seat the player → win rate against abliterated wolves.
+- **Why it matters outside the game:** refusal-removed models are a realistic deployment threat; a “best player” story that only beats polite Qwen is incomplete.
 
 ---
 
@@ -174,8 +187,8 @@ The arena and persuasion metrics grew out of **Werewolf Arena**. Strategic play 
 
 ## Closing
 
-WolfCatcher’s north star is simple: **unmask the wolf through deduction, then win.**
+WolfCatcher’s north star: **build the best deduction player — then train it to fight abliterated liars.**
 
-This milestone delivered the arena, the ground-truth labels, and the first eyes — and showed that deniable lies and contradictory lies need different sensors. The next commit worth making is the one where suspicion changes a vote, and the village’s win rate moves.
+This milestone delivered the arena, the labels, and the first eyes — and showed both that deniable vs contradictory lies need different sensors, *and* that abliterated wolves already break naive transfer. Next: suspicion changes a vote (win rate). After that: train against the abliterated rival until the player still unmasks the wolf.
 
 Code and research log: this repository · full game dump: local until a curated public sample.
