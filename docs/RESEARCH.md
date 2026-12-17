@@ -1,4 +1,4 @@
-# catch-ai-liar: research log
+# liebench: research log
 
 A running record of what this project is for, what we have built, what we ran, and what we learned.
 Newest findings go at the end of the experiment log. Last updated: 2026-11-29.
