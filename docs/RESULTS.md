@@ -1,4 +1,6 @@
-# Results (compact)
+# WolfCatcher results (compact)
+
+Offline detection milestone (eyes). Player win-rate lift is not measured yet.
 
 Dataset: `data/werewolf-lies/` (local; gitignored) · 400 games · 778 lies · 1,862 honest · 2,161 mistakes · 711 misdirections
 

@@ -1,17 +1,22 @@
-# liebench: research log
+# WolfCatcher: research log
 
 A running record of what this project is for, what we have built, what we ran, and what we learned.
-Newest findings go at the end of the experiment log. Last updated: 2026-11-29.
+Newest findings go at the end of the experiment log. Last updated: 2026-12-17.
+
+**North star.** Unmask hidden roles through in-game deduction — build eyes that catch lies, then seat them
+so the village wins more. Portfolio title: *WolfCatcher: Unmasking Hidden Roles Through In-Game Deduction.*
 
 ## Objective
 
-Train a small model to catch the liar in Werewolf games, where every lie is labeled automatically.
-Then test whether it still catches liars that are stronger, coached to deceive, or abliterated so they no longer refuse.
+Train detectors that catch the liar in Werewolf games, where every lie is labeled automatically.
+Stress-test against stronger, coached, and abliterated liars. Then close the loop: inject suspicion into
+a villager / Seer and measure win-rate lift (the actual “best player” claim).
 
 ### Why this matters
 
-This is a safety question: if a model deceives, can another model reliably detect it? A detector that works
-even when the liar's refusal behavior has been removed would be a second line of defense.
+This is a safety question and a player-skill question: if a model deceives, can another system detect it
+*and act*? A detector that works even when the liar's refusal behavior has been removed would be a second
+line of defense — and, seated at the table, a better deduction agent.
 
 ### Why Werewolf
 

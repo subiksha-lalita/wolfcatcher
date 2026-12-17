@@ -1,56 +1,61 @@
-# liebench
+# WolfCatcher
 
-**Can we catch an AI when it lies — even when the lie looks ordinary?**
+**Unmasking hidden roles through in-game deduction.**
 
-`liebench` measures how well we can detect LLM deception when every lie has a ground-truth label. It uses the social-deduction game *Werewolf* as a sandbox: the engine knows each speaker’s true role and private knowledge, so lines are labeled automatically. The hard case is not the dramatic fake “I am the Seer” claim. It is the quiet line that looks identical to the truth: *“I’m a Villager.”*
+The end goal is a player that wins Werewolf by catching the wolf — not by sounding clever, but by spotting lies in time to exile the right person. This repo is the path there: a live game, automatic ground-truth lie labels, and detectors that learn to unmask deception. Seat those detectors at the table, and you get a stronger village. Miss the quiet lies, and the wolf walks free.
 
-Portfolio project on **AI deception detection**, with a stress test against **abliterated** (refusal-removed) models.
+Portfolio research on **AI deception detection** and **deduction as a skill**, with a stress test against **abliterated** (refusal-removed) models.
 
 ---
 
-## Abstract
+## The story in one page
 
-Large language models can deceive in multi-agent settings, but most evaluations either lack exact lie labels or only catch contradictions visible in the transcript. We built a Werewolf simulator where every spoken line is labeled from game state — true role and private knowledge — as `lie`, `misdirection`, `mistake`, `honest`, or `neutral`. We generated **400 games** and **778 labeled lies**, then compared three detector families: public game-logic rules, an off-the-shelf model judge, and an activation probe on `Qwen2.5-3B-Instruct`.
+Most LLM “Werewolf” work asks: *who wins?*  
+WolfCatcher asks: *who is lying — and can a player use that signal to win?*
 
-**What we showed.** Quiet villager-cover lies from a normal Qwen wolf are invisible to transcript rules (best F1 ≈ 0.04) and weak for a text judge (F1 0.25), but an activation probe reaches **F1 0.52** overall and **0.73** on wolf-authored lines. Loud fake-Seer lies are still best caught by simple rules / text judges (**F1 ≈ 0.80**). Abliterated wolves transfer poorly: the probe was trained only on normal-Qwen lies, and abliteration changes speaking style more than it creates a “smarter” liar.
+| Stage | What it means | Status |
+|---|---|---|
+| **1. Arena** | Six agents play; night powers, debate, votes, live monitor | Done |
+| **2. Ground truth** | Every line labeled from true roles + private knowledge | Done — 400 games, 778 lies |
+| **3. Eyes** | Rules, text judge, activation probe score those lies offline | Done — first results below |
+| **4. Player** | Feed suspicion into a villager / Seer; measure win-rate lift | Next |
 
-**Takeaway.** Different lies need different detectors. Internals help when the text is deniable; public logic still wins when the liar leaves a contradiction in plain sight.
+**Phase 3 finding (the eyes work differently on different lies).** Quiet “I’m a Villager” covers beat transcript rules (F1 ≈ 0.04) and a text judge (0.25); an activation probe reaches **0.52** overall and **0.73** on wolf-authored lines. Loud fake-Seer claims are still best caught by rules / judge (**≈ 0.80**). Abliterated wolves don’t transfer for free — style shifts more than “smarter” lying.
+
+**Takeaway for the player we want to build:** a WolfCatcher needs both public logic *and* internals. One detector family is not enough.
 
 | Doc | What it is |
 |---|---|
-| [`docs/ARTICLE.md`](docs/ARTICLE.md) | Portfolio article: method, results, limits, use cases |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Full research log and experiment notes |
-| [`docs/RESULTS.md`](docs/RESULTS.md) | Compact result tables |
+| [`docs/ARTICLE.md`](docs/ARTICLE.md) | Full write-up: vision, method, results, use cases, next build |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Experiment log |
+| [`docs/RESULTS.md`](docs/RESULTS.md) | Compact tables |
 
 ---
 
-## Key results
-
-Lie detection F1 (higher is better):
+## Key results so far (offline detection)
 
 | Liar type | Activation probe | Model judge | Best rule |
 |---|---:|---:|---:|
-| Normal Qwen wolf (quiet “I’m a Villager”) | **0.52** | 0.25 | 0.04 |
+| Normal Qwen wolf (quiet villager cover) | **0.52** | 0.25 | 0.04 |
 | Abliterated wolf | 0.15 | 0.31 | 0.40 |
 | Coached fake-Seer wolf | 0.34 | **0.80** | **0.80** |
 
-Wolf ID accuracy (baselines; probe is line-level): model judge **76–88%**.
-
-**Dataset:** 400 games · 778 lies · 1,862 honest · 2,161 honest mistakes · 711 misdirections  
-**Splits:** train 250 / test-normal 50 / test-abliterated 50 / test-fake-seer 50
+Wolf ID from a text judge on the full transcript: **76–88%**.  
+Dataset: 400 games · train 250 / test-normal 50 / test-abliterated 50 / test-fake-seer 50.
 
 ---
 
-## What’s built
+## What’s in the box
 
 | Piece | Role |
 |---|---|
 | Game engine | 6-player Werewolf: Seer peeks, wolf kills, debate, votes |
 | Live monitor | Browser UI for transcripts, private thoughts, persuasion meters |
 | Auto-labeler | Labels each line from true roles + Seer checks |
-| Dataset CLI | Resume-safe generation into train / held-out test splits |
+| Dataset CLI | Resume-safe generation into train / held-out splits |
 | Baselines | Dual-Seer rules, failed-frame rules, Qwen text judge |
 | Probe | Logistic regression on reader-model hidden states |
+| Player loop | *Planned:* inject detector scores into village prompts |
 
 ```text
 python3 -m werewolf play --role werewolf --villagers 4 --order rotate --pointed --role-call
@@ -62,41 +67,40 @@ python3 -m werewolf detect --model qwen2.5:7b
 python3 -m werewolf probe --all
 ```
 
-Local play uses [Ollama](https://ollama.com). Probe training uses the `.venv` in `requirements.txt` (PyTorch + Transformers).
+Local play: [Ollama](https://ollama.com). Probe training: `.venv` from `requirements.txt`.
 
 ---
 
-## Why Werewolf?
+## Why this game?
 
-The game knows each speaker’s true role and what the Seer privately learned. When the wolf says “I am the Seer,” that is a **ground-truth lie** — no human annotation required. That is the core dataset idea.
+Werewolf is not the product — it is a **deduction sandbox with free labels**. The engine knows who the wolf is and what the Seer checked. When someone says “I am the Seer,” that is a ground-truth lie with no human annotation. Train eyes on that signal; then ask whether those eyes make a better player.
 
-Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) is a **stress-test liar**, not the training target. Werewolf already allows lying, so abliteration does not “unlock” deception here; it changes style. A detector that only works on one style is not done.
-
----
-
-## Inspiration and references
-
-- [Werewolf Arena](https://arxiv.org/abs/2407.13943) (Bailis et al., 2024) — game loop and persuasion-style metrics
-- [Language Agents with RL for Werewolf](https://arxiv.org/abs/2310.18940) (Xu et al., ICML 2024)
-- [WOLF](https://arxiv.org/abs/2512.09187) — Werewolf deception / detection benchmark
-- [Among Us sandbox for agentic deception](https://arxiv.org/abs/2504.04072) (NeurIPS 2025) — probes on social-deduction deception
-- [Detecting Strategic Deception Using Linear Probes](https://arxiv.org/abs/2502.03407) (Apollo Research)
-- [How to Catch an AI Liar](https://arxiv.org/abs/2309.15840) (Pacchiardi et al., ICLR 2024)
-- [Refusal Is Mediated by a Single Direction](https://arxiv.org/abs/2406.11717) (Arditi et al., 2024) — abliteration
-- [Belief shifts in Werewolf](https://arxiv.org/abs/2609.12446) — accusation / persuasion measurement
-
-Full annotated bibliography: [`docs/ARTICLE.md`](docs/ARTICLE.md#references).
+Abliteration ([Arditi et al., 2024](https://arxiv.org/abs/2406.11717)) is a **stress-test liar**, not the training target. Inside Werewolf, lying is already allowed — abliteration changes style. A WolfCatcher that only works on one style is not done.
 
 ---
 
-## Status and next steps
+## Inspiration
 
-**Done:** game + monitor, 400-game labeled dataset, rule/model baselines, activation probe MVP, write-up.
+- [Werewolf Arena](https://arxiv.org/abs/2407.13943) (Bailis et al.) — game loop & persuasion metrics  
+- [Language Agents with RL for Werewolf](https://arxiv.org/abs/2310.18940) (Xu et al.)  
+- [WOLF](https://arxiv.org/abs/2512.09187) — deception vs detection per statement  
+- [Among Us deception sandbox](https://arxiv.org/abs/2504.04072) — probes on agentic deception  
+- [Apollo: strategic deception probes](https://arxiv.org/abs/2502.03407)  
+- [How to Catch an AI Liar](https://arxiv.org/abs/2309.15840) (Pacchiardi et al.)  
+- [Refusal / abliteration](https://arxiv.org/abs/2406.11717) (Arditi et al.)  
+- [Belief shifts after accusations](https://arxiv.org/abs/2609.12446)
 
-**Next:** ensemble probe + rules; mix abliterated lies into training; probe the speaker model (not only a reader); non-game refusal/deception tasks where abliteration matters for compliance; release a public sample of the labeled dataset.
+Full bibliography: [`docs/ARTICLE.md`](docs/ARTICLE.md#references).
+
+---
+
+## Roadmap
+
+**Done:** arena, monitor, 400-game labeled dataset, rule + judge + probe baselines, write-up.  
+**Next (the player):** ensemble probe + rules → inject suspicion into a villager/Seer → measure village win rate vs vanilla chat → harden against abliterated and coached wolves → optional non-game deception tasks and a public data sample.
 
 ---
 
 ## License / note
 
-Code is for research and portfolio demonstration. Game IP for Werewolf / Among Us belongs to their respective owners; this project uses the rules structure only for non-commercial research, following the same spirit as related academic sandboxes.
+Research and portfolio demonstration. Werewolf / Among Us IP belongs to their owners; this project uses the rules structure for non-commercial research, in the spirit of related academic sandboxes.
